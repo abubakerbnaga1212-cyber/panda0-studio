@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>panda0-studio v2 | استوديو باندا</title>
+<meta name="theme-color" content="#0A0A0A">
+<style>
+:root{--bg:#0A0A0A;--card:#161616;--card2:#1f1f1f;--text:#fff;--gold:#FFD700;--muted:#888;--border:#2a2a2a}
+body.light{--bg:#FFF8E7;--card:#fff;--card2:#f5f0e0;--text:#111;--gold:#B8860B;--muted:#666;--border:#ddd}
+*{box-sizing:border-box;font-family:system-ui,Tahoma,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);transition:.3s;padding-bottom:40px}
+header{padding:14px;text-align:center;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+header b{font-size:20px}header b span{color:var(--gold)}
+.card{background:var(--card);margin:12px;padding:14px;border-radius:16px;border:1px solid var(--border)}
+h3{margin:0 0 10px;font-size:17px}
+p{color:var(--muted);font-size:14px;line-height:1.7;margin:6px 0}
+textarea,input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;font-family:inherit}
+textarea{resize:vertical}
+button{width:100%;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;font-family:inherit;transition:.15s}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn-gold{background:var(--gold);color:#000}
+.btn-dark{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn-green{background:#22c55e;color:#fff}
+.btn-red{background:#ef4444;color:#fff}
+.btn-sm{padding:8px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:100px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+.timer{font-size:32px;text-align:center;font-variant-numeric:tabular-nums;font-weight:800;color:var(--gold);padding:8px}
+.ep-item{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:var(--card2);margin-top:6px;cursor:pointer;border:2px solid transparent}
+.ep-item.active{border-color:var(--gold)}
+.ep-item .name{flex:1;font-weight:600}
+.ep-item .date{font-size:11px;color:var(--muted)}
+.sfx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.sfx-btn{padding:10px 4px;font-size:12px;text-align:center}
+.sfx-btn .em{font-size:20px;display:block}
+.sfx-list{margin-top:10px}
+.sfx-item{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--card2);border-radius:8px;margin-top:4px;font-size:13px;flex-wrap:wrap}
+.sfx-item .em{font-size:18px}
+.sfx-item input[type=number]{width:60px;padding:4px 6px;font-size:12px}
+.sfx-item input[type=range]{width:60px}
+canvas.waveform{width:100%;height:100px;background:var(--bg);border-radius:10px;display:block;margin-top:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:1000;display:none;flex-direction:column;padding:20px}
+.modal.show{display:flex}
+.tele-content{flex:1;overflow-y:auto;font-size:32px;line-height:1.8;text-align:center;padding:20px;font-weight:600}
+.tele-content.mirror{transform:scaleX(-1)}
+.tele-controls{display:flex;gap:10px;padding:10px 0;align-items:center}
+.tele-controls button{margin:0;width:auto;padding:10px 16px}
+.tele-controls input[type=range]{flex:1}
+.thumb-canvas{width:100%;max-width:100%;border-radius:12px;display:block;margin-top:8px}
+.big-audio{width:100%;margin-top:8px}
+.take{display:flex;align-items:center;gap:6px;padding:8px;background:var(--card2);border-radius:8px;margin-top:4px;font-size:13px}
+.take.active{border:2px solid var(--gold)}
+.take .info{flex:1}
+.take button{width:auto;padding:6px 10px;margin:0;font-size:12px}
+.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <b>🐼 päñda0 <span>STUDIO</span></b>
+  <button class="btn-dark btn-sm" style="width:auto;margin:0" onclick="toggleTheme()" id="themeBtn">💡</button>
+</header>
+
+<div class="card">
+  <h3>📚 الحلقات</h3>
+  <div id="epList"></div>
+  <button class="btn-gold" onclick="newEpisode()">➕ حلقة جديدة</button>
+</div>
+
+<div class="card">
+  <h3>1️⃣ السكربت</h3>
+  <textarea id="script" rows="6" placeholder="الصق السكربت هنا..."></textarea>
+  <div class="row" style="margin-top:8px">
+    <div><label>كلمات</label><b id="wordCount">0</b></div>
+    <div><label>المدة المتوقعة</label><b id="durationEst">0:00</b></div>
+  </div>
+  <button class="btn-dark" onclick="openTeleprompter()">👁️ افتح الملقن الذكي</button>
+</div>
+
+<div class="card">
+  <h3>2️⃣ التسجيل</h3>
+  <div class="timer" id="timer">00:00</div>
+  <div class="row">
+    <button class="btn-gold" id="recBtn" onclick="toggleRec()">🎙️ ابدأ التسجيل</button>
+    <button class="btn-dark" onclick="startCountdown()">⏱️ عدّاد 3-2-1</button>
+  </div>
+  <canvas class="waveform" id="waveform" width="800" height="100"></canvas>
+  <audio class="big-audio" id="player" controls></audio>
+  <div id="takeList"></div>
+  <button class="btn-dark" onclick="cleanCurrentTake()" id="cleanBtn" disabled>✨ نضف الصوت (شيل الضوضاء + وازن)</button>
+  <p class="small" id="cleanStatus"></p>
+</div>
+
+<div class="card">
+  <h3>3️⃣ المؤثرات الصوتية</h3>
+  <div class="sfx-grid" id="sfxGrid"></div>
+  <div class="sfx-list" id="sfxList"></div>
+</div>
+
+<div class="card">
+  <h3>4️⃣ الموسيقى الخلفية</h3>
+  <input type="file" id="musicFile" accept="audio/*" onchange="loadMusic(event)">
+  <label>مستوى الموسيقى: <span id="musicVolLabel">15%</span></label>
+  <input type="range" id="musicVol" min="0" max="100" value="15" oninput="document.getElementById('musicVolLabel').innerText=this.value+'%';saveMusic()">
+  <p class="small" id="musicStatus">لم تُحمّل موسيقى</p>
+</div>
+
+<div class="card">
+  <h3>5️⃣ الدمج والتصدير</h3>
+  <button class="btn-green" onclick="mixAndPreview()">🎬 ادمج كل شيء</button>
+  <audio class="big-audio" id="mixPlayer" controls></audio>
+  <div class="row">
+    <button class="btn-gold" onclick="exportWAV()" id="exportBtn" disabled>⬇️ حمّل WAV</button>
+    <button class="btn-dark" onclick="exportProject()">💾 احفظ المشروع</button>
+    <button class="btn-dark" onclick="document.getElementById('importFile').click()">📂 افتح مشروع</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importProject(event)">
+  <p class="small" id="mixStatus"></p>
+</div>
+
+<div class="card">
+  <h3>6️⃣ الصورة المصغرة</h3>
+  <input type="text" id="thumbTitle" placeholder="العنوان الكبير" value="رسالة غيرت حياتها">
+  <input type="text" id="thumbSub" placeholder="العنوان الفرعي" value="قصة حقيقية" style="margin-top:6px">
+  <button class="btn-dark" onclick="generateThumbnail()">🖼️ ولّد الصورة</button>
+  <canvas id="thumbCanvas" class="thumb-canvas" width="1280" height="720" style="display:none"></canvas>
+  <button class="btn-gold" onclick="downloadThumbnail()" id="thumbDl" style="display:none">⬇️ حمّل الصورة</button>
+</div>
+
+<div class="modal" id="teleModal">
+  <div class="tele-controls">
+    <button class="btn-red" onclick="closeTeleprompter()">✖ إغلاق</button>
+    <button class="btn-gold" id="telePlayBtn" onclick="toggleTele()">▶️ ابدأ</button>
+    <button class="btn-dark" onclick="document.getElementById('teleContent').classList.toggle('mirror')">🪞 مرآة</button>
+  </div>
+  <div class="tele-controls">
+    <span class="small">السرعة:</span>
+    <input type="range" id="teleSpeed" min="10" max="200" value="60">
+    <span class="small">حجم:</span>
+    <input type="range" id="teleSize" min="20" max="60" value="32" oninput="document.querySelector('.tele-content').style.fontSize=this.value+'px'">
+  </div>
+  <div class="tele-content" id="teleContent"></div>
+</div>
+
+<script>
+const state={episodes:[],currentId:null,script:'',takes:[],currentTakeId:null,sfxItems:[],musicBuffer:null,musicBlob:null,mixBuffer:null};
+const SFX_DEFS=[
+  {type:'impact',name:'صدمة',emoji:'💥'},
+  {type:'glass',name:'زجاج',emoji:'🧊'},
+  {type:'heartbeat',name:'قلب',emoji:'❤️'},
+  {type:'whoosh',name:'وشوش',emoji:'💨'},
+  {type:'ding',name:'دينج',emoji:'🔔'},
+  {type:'riser',name:'رايزر',emoji:'📈'},
+  {type:'suspense',name:'توتر',emoji:'😰'},
+  {type:'hopeful',name:'أمل',emoji:'🌅'},
+];
+
+const DB={
+  db:null,
+  async init(){return new Promise((res,rej)=>{const req=indexedDB.open('panda0',1);req.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('episodes'))db.createObjectStore('episodes',{keyPath:'id'})};req.onsuccess=e=>{DB.db=e.target.result;res()};req.onerror=()=>rej(req.error)})},
+  async put(ep){return new Promise((res,rej)=>{const tx=DB.db.transaction('episodes','readwrite');tx.objectStore('episodes').put(ep);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})},
+  async getAll(){return new Promise((res,rej)=>{const tx=DB.db.transaction('episodes','readonly');const r=tx.objectStore('episodes').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async get(id){return new Promise((res,rej)=>{const tx=DB.db.transaction('episodes','readonly');const r=tx.objectStore('episodes').get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async delete(id){return new Promise((res,rej)=>{const tx=DB.db.transaction('episodes','readwrite');tx.objectStore('episodes').delete(id);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+};
+
+const audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+async function ensureAudio(){if(audioCtx.state==='suspended')await audioCtx.resume()}
+
+async function blobToBuffer(blob){const arr=await blob.arrayBuffer();return await audioCtx.decodeAudioData(arr)}
+function blobToBase64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(blob)})}
+function base64ToBlob(dataUrl){const[meta,data]=dataUrl.split(',');const mime=meta.match(/data:(.*);base64/)[1];const bin=atob(data);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:mime})}
+
+function findMaxAmplitude(buf){let m=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>m)m=v}}return m}
+
+async function cleanAudio(buffer){
+  const ctx=new OfflineAudioContext(buffer.numberOfChannels,buffer.length,buffer.sampleRate);
+  const src=ctx.createBufferSource();src.buffer=buffer;
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=85;hp.Q.value=.7;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=12000;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-24;comp.knee.value=30;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.25;
+  const maxAmp=findMaxAmplitude(buffer);
+  const targetGain=Math.min(.9/Math.max(maxAmp,.01),4);
+  const gain=ctx.createGain();gain.gain.value=targetGain;
+  src.connect(hp).connect(lp).connect(comp).connect(gain).connect(ctx.destination);
+  src.start();
+  return await ctx.startRendering();
+}
+
+async function synthesizeSFX(type){
+  const sr=44100,dur=2.5;
+  const ctx=new OfflineAudioContext(1,sr*dur,sr);
+  const addNoise=(d,ft,freq,q,peak,decay)=>{const noise=ctx.createBufferSource();const nd=ctx.createBuffer(1,sr*d,sr);const ch=nd.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;noise.buffer=nd;const f=ctx.createBiquadFilter();f.type=ft;f.frequency.value=freq;if(q)f.Q.value=q;const g=ctx.createGain();g.gain.setValueAtTime(peak,0);g.gain.exponentialRampToValueAtTime(.001,decay);noise.connect(f).connect(g).connect(ctx.destination);noise.start(0)};
+  if(type==='impact'){
+    const o=ctx.createOscillator();o.frequency.setValueAtTime(150,0);o.frequency.exponentialRampToValueAtTime(40,.5);
+    const g=ctx.createGain();g.gain.setValueAtTime(.8,0);g.gain.exponentialRampToValueAtTime(.001,1.2);
+    o.connect(g).connect(ctx.destination);o.start(0);o.stop(1.3);
+    addNoise(.3,'lowpass',800,0,.3,.35);
+  }else if(type==='glass'){
+    addNoise(.8,'highpass',3000,0,.4,.55);addNoise(.6,'highpass',5000,0,.25,.4);
+  }else if(type==='heartbeat'){
+    [0,.35].forEach(t=>{const o=ctx.createOscillator();o.frequency.setValueAtTime(60,t);o.frequency.exponentialRampToValueAtTime(30,t+.15);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.7,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.25)});
+  }else if(type==='whoosh'){
+    const noise=ctx.createBufferSource();const nd=ctx.createBuffer(1,sr*.8,sr);const ch=nd.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;noise.buffer=nd;
+    const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(400,0);f.frequency.exponentialRampToValueAtTime(2000,.4);f.frequency.exponentialRampToValueAtTime(400,.8);f.Q.value=3;
+    const g=ctx.createGain();g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.6,.2);g.gain.exponentialRampToValueAtTime(.001,.8);
+    noise.connect(f).connect(g).connect(ctx.destination);noise.start(0);
+  }else if(type==='ding'){
+    [[880,.5,1.5],[1320,.2,1]].forEach(([freq,peak,dec])=>{const o=ctx.createOscillator();o.frequency.value=freq;const g=ctx.createGain();g.gain.setValueAtTime(peak,0);g.gain.exponentialRampToValueAtTime(.001,dec);o.connect(g).connect(ctx.destination);o.start(0);o.stop(dec+.1)});
+  }else if(type==='riser'){
+    const o=ctx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(100,0);o.frequency.exponentialRampToValueAtTime(1200,1.5);
+    const g=ctx.createGain();g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.25,1.2);g.gain.exponentialRampToValueAtTime(.001,1.8);
+    o.connect(g).connect(ctx.destination);o.start(0);o.stop(1.8);
+  }else if(type==='suspense'){
+    [55,58].forEach(freq=>{const o=ctx.createOscillator();o.frequency.value=freq;const g=ctx.createGain();g.gain.value=.35;o.connect(g).connect(ctx.destination);o.start(0);o.stop(2.4)});
+  }else if(type==='hopeful'){
+    [261.63,329.63,392,523.25].forEach(freq=>{const o=ctx.createOscillator();o.frequency.value=freq;const g=ctx.createGain();g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.12,.3);g.gain.setValueAtTime(.12,1);g.gain.exponentialRampToValueAtTime(.001,2.3);o.connect(g).connect(ctx.destination);o.start(0);o.stop(2.4)});
+  }
+  return await ctx.startRendering();
+}
+
+async function previewSfx(type){
+  await ensureAudio();
+  const buf=await synthesizeSFX(type);
+  const src=audioCtx.createBufferSource();src.buffer=buf;src.connect(audioCtx.destination);src.start();
+}
+
+function encodeWAV(buffer){
+  const nCh=buffer.numberOfChannels,len=buffer.length,sr=buffer.sampleRate,bps=2,blockAlign=nCh*bps,dataSize=len*blockAlign;
+  const arrBuf=new ArrayBuffer(44+dataSize);const view=new DataView(arrBuf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');view.setUint32(4,36+dataSize,true);w(8,'WAVE');w(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,nCh,true);view.setUint32(24,sr,true);view.setUint32(28,sr*blockAlign,true);view.setUint16(32,blockAlign,true);view.setUint16(34,16,true);w(36,'data');view.setUint32(40,dataSize,true);
+  let off=44;
+  for(let i=0;i<len;i++){for(let c=0;c<nCh;c++){const s=Math.max(-1,Math.min(1,buffer.getChannelData(c)[i]));view.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2}}
+  return new Blob([arrBuf],{type:'audio/wav'});
+}
+
+function drawWaveform(canvas,buffer){
+  const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  if(!buffer)return;
+  const data=buffer.getChannelData(0);
+  const step=Math.max(1,Math.floor(data.length/W));
+  const amp=H/2-4;
+  ctx.fillStyle='#FFD700';
+  for(let i=0;i<W;i++){
+    let mn=1,mx=-1;
+    const s=i*step,e=Math.min(s+step,data.length);
+    for(let j=s;j<e;j++){const v=data[j];if(v<mn)mn=v;if(v>mx)mx=v}
+    const y1=amp-mn*amp,y2=amp-mx*amp;
+    ctx.fillRect(i,Math.min(y1,y2),1,Math.max(1,Math.abs(y2-y1)));
+  }
+}
+
+async function mixAudio(voiceBuffer,sfxItems,musicBuffer,musicVol){
+  const sr=voiceBuffer.sampleRate;
+  const duration=voiceBuffer.duration+2;
+  const ctx=new OfflineAudioContext(1,Math.ceil(sr*duration),sr);
+  const v=ctx.createBufferSource();v.buffer=voiceBuffer;
+  const vg=ctx.createGain();vg.gain.value=1;
+  v.connect(vg).connect(ctx.destination);v.start(0);
+  for(const sfx of sfxItems){
+    const buf=await synthesizeSFX(sfx.type);
+    const s=ctx.createBufferSource();s.buffer=buf;
+    const g=ctx.createGain();g.gain.value=sfx.volume;
+    s.connect(g).connect(ctx.destination);
+    s.start(Math.min(sfx.time,duration-.1));
+  }
+  if(musicBuffer){
+    const m=ctx.createBufferSource();m.buffer=musicBuffer;m.loop=true;
+    const mg=ctx.createGain();mg.gain.value=musicVol;
+    m.connect(mg).connect(ctx.destination);
+    m.start(0);m.stop(duration);
+  }
+  return await ctx.startRendering();
+}
+
+function toggleTheme(){
+  document.body.classList.toggle('light');
+  const isLight=document.body.classList.contains('light');
+  localStorage.setItem('panda_theme',isLight?'light':'dark');
+  document.getElementById('themeBtn').innerText=isLight?'☀️':'💡';
+}
+
+function updateScriptMeta(){
+  const txt=state.script;
+  const words=txt.trim().split(/\s+/).filter(w=>w.length>0).length;
+  document.getElementById('wordCount').innerText=words;
+  const sec=Math.round(words/2.5);
+  const m=Math.floor(sec/60),s=sec%60;
+  document.getElementById('durationEst').innerText=`${m}:${String(s).padStart(2,'0')}`;
+}
+
+function escapeHtml(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+
+function renderEpisodes(){
+  const el=document.getElementById('epList');
+  if(state.episodes.length===0){el.innerHTML='<p class="small">ما فيه حلقات بعد</p>';return}
+  el.innerHTML=state.episodes.sort((a,b)=>b.id-a.id).map(ep=>`
+    <div class="ep-item ${ep.id===state.currentId?'active':''}" onclick="loadEpisode(${ep.id})">
+      <div class="name">${escapeHtml(ep.name||'حلقة')}</div>
+      <div class="date">${new Date(ep.updatedAt||ep.id).toLocaleDateString('ar-EG')}</div>
+      <button class="btn-red btn-sm" onclick="event.stopPropagation();deleteEpisode(${ep.id})" style="width:auto;margin:0;padding:4px 8px">🗑️</button>
+    </div>`).join('');
+}
+
+async function newEpisode(){
+  const name=prompt('اسم الحلقة:');
+  if(!name)return;
+  const ep={id:Date.now(),name,script:'',takes:[],sfxItems:[],musicBlob:null,musicVol:.15,updatedAt:Date.now()};
+  await DB.put(ep);
+  state.episodes=await DB.getAll();
+  await loadEpisode(ep.id);
+}
+
+async function loadEpisode(id){
+  const ep=await DB.get(id);
+  if(!ep)return;
+  state.currentId=id;
+  state.script=ep.script||'';
+  document.getElementById('script').value=state.script;
+  updateScriptMeta();
+  state.takes=[];
+  for(const t of(ep.takes||[])){
+    try{const buf=await blobToBuffer(t.blob);state.takes.push({id:t.id,blob:t.blob,buffer:buf,duration:buf.duration,name:t.name,isCleaned:t.isCleaned})}catch(e){console.warn(e)}
+  }
+  state.currentTakeId=state.takes[state.takes.length-1]?.id||null;
+  renderTakes();renderCurrentTake();
+  state.sfxItems=ep.sfxItems||[];
+  renderSfxList();
+  if(ep.musicBlob){state.musicBlob=ep.musicBlob;try{state.musicBuffer=await blobToBuffer(ep.musicBlob);document.getElementById('musicStatus').innerText='✅ موسيقى محمّلة'}catch(e){state.musicBuffer=null;document.getElementById('musicStatus').innerText='❌ فشل فك الترميز'}}
+  else{state.musicBuffer=null;state.musicBlob=null;document.getElementById('musicStatus').innerText='لم تُحمّل موسيقى'}
+  const mv=Math.round((ep.musicVol||.15)*100);
+  document.getElementById('musicVol').value=mv;
+  document.getElementById('musicVolLabel').innerText=mv+'%';
+  renderEpisodes();
+}
+
+async function deleteEpisode(id){
+  if(!confirm('حذف الحلقة؟'))return;
+  await DB.delete(id);
+  state.episodes=await DB.getAll();
+  if(state.currentId===id){state.currentId=null;state.script='';document.getElementById('script').value='';state.takes=[];state.sfxItems=[];state.currentTakeId=null;renderTakes();renderCurrentTake();renderSfxList()}
+  renderEpisodes();
+}
+
+let saveTimer;
+document.getElementById('script').addEventListener('input',e=>{
+  state.script=e.target.value;
+  updateScriptMeta();
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveCurrentEpisode,1200);
+});
+
+async function saveCurrentEpisode(){
+  if(!state.currentId)return;
+  const ep=await DB.get(state.currentId);
+  if(!ep)return;
+  ep.script=state.script;
+  ep.sfxItems=state.sfxItems;
+  ep.updatedAt=Date.now();
+  await DB.put(ep);
+}
+
+let teleScrolling=false,teleRAF=null;
+function openTeleprompter(){
+  document.getElementById('teleContent').innerText=state.script;
+  document.getElementById('teleModal').classList.add('show');
+  document.getElementById('teleContent').scrollTop=0;
+}
+function closeTeleprompter(){stopTele();document.getElementById('teleModal').classList.remove('show')}
+function stopTele(){teleScrolling=false;if(teleRAF)cancelAnimationFrame(teleRAF);document.getElementById('telePlayBtn').innerText='▶️ ابدأ'}
+function toggleTele(){
+  if(teleScrolling){stopTele()}
+  else{teleScrolling=true;document.getElementById('telePlayBtn').innerText='⏸️ وقف';teleScroll()}
+}
+function teleScroll(){
+  if(!teleScrolling)return;
+  const c=document.getElementById('teleContent');
+  const speed=parseFloat(document.getElementById('teleSpeed').value)/60;
+  c.scrollTop+=speed;
+  if(c.scrollTop+c.clientHeight>=c.scrollHeight-2){stopTele();return}
+  teleRAF=requestAnimationFrame(teleScroll);
+}
+
+let mediaRecorder=null,recChunks=[],recTimerInterval=null,recStartTime=null,recStream=null;
+
+async function toggleRec(){
+  const btn=document.getElementById('recBtn');
+  if(mediaRecorder&&mediaRecorder.state==='recording'){mediaRecorder.stop();return}
+  try{
+    recStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(recStream);
+    recChunks=[];
+    mediaRecorder.ondataavailable=e=>{if(e.data.size>0)recChunks.push(e.data)};
+    mediaRecorder.onstop=async()=>{
+      clearInterval(recTimerInterval);
+      btn.innerText='🎙️ ابدأ التسجيل';
+      btn.classList.remove('btn-red');btn.classList.add('btn-gold');
+      recStream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(recChunks,{type:mediaRecorder.mimeType});
+      try{
+        const buffer=await blobToBuffer(blob);
+        const take={id:Date.now(),blob,buffer,duration:buffer.duration,name:`تسجيل ${state.takes.length+1}`,isCleaned:false};
+        state.takes.push(take);
+        state.currentTakeId=take.id;
+        renderTakes();renderCurrentTake();
+        await saveTakes();
+      }catch(e){alert('فشل معالجة التسجيل: '+e.message)}
+    };
+    mediaRecorder.start();
+    recStartTime=Date.now();
+    btn.innerText='⏹️ وقف التسجيل';
+    btn.classList.remove('btn-gold');btn.classList.add('btn-red');
+    recTimerInterval=setInterval(()=>{
+      const el=(Date.now()-recStartTime)/1000;
+      const m=Math.floor(el/60),s=Math.floor(el%60);
+      document.getElementById('timer').innerText=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    },100);
+  }catch(e){alert('لم يُسمح بالميكروفون: '+e.message)}
+}
+
+function startCountdown(){
+  let n=3;
+  const t=document.getElementById('timer');
+  t.innerText=n;
+  const iv=setInterval(()=>{
+    n--;
+    if(n>0){t.innerText=n}
+    else{clearInterval(iv);t.innerText='00:00';toggleRec()}
+  },1000);
+}
+
+function renderTakes(){
+  const el=document.getElementById('takeList');
+  if(state.takes.length===0){el.innerHTML='';return}
+  el.innerHTML=state.takes.map(t=>`
+    <div class="take ${t.id===state.currentTakeId?'active':''}">
+      <div class="info">${escapeHtml(t.name)} ${t.isCleaned?'✨':''}<div class="small">${t.duration.toFixed(1)}s</div></div>
+      <button class="btn-dark" onclick="selectTake(${t.id})">▶</button>
+      <button class="btn-red" onclick="deleteTake(${t.id})">🗑</button>
+    </div>`).join('');
+}
+function selectTake(id){state.currentTakeId=id;renderTakes();renderCurrentTake()}
+function deleteTake(id){state.takes=state.takes.filter(t=>t.id!==id);if(state.currentTakeId===id)state.currentTakeId=state.takes[state.takes.length-1]?.id||null;renderTakes();renderCurrentTake();saveTakes()}
+async function saveTakes(){
+  if(!state.currentId)return;
+  const ep=await DB.get(state.currentId);
+  if(!ep)return;
+  ep.takes=state.takes.map(t=>({id:t.id,blob:t.blob,name:t.name,isCleaned:t.isCleaned}));
+  ep.updatedAt=Date.now();
+  await DB.put(ep);
+}
+function getCurrentTake(){return state.takes.find(t=>t.id===state.currentTakeId)}
+
+function renderCurrentTake(){
+  const take=getCurrentTake();
+  const player=document.getElementById('player');
+  const cleanBtn=document.getElementById('cleanBtn');
+  const waveform=document.getElementById('waveform');
+  if(!take){player.removeAttribute('src');cleanBtn.disabled=true;drawWaveform(waveform,null);return}
+  player.src=URL.createObjectURL(take.blob);
+  cleanBtn.disabled=false;
+  drawWaveform(waveform,take.buffer);
+  document.getElementById('cleanStatus').innerText=take.isCleaned?'✅ منظّف':'';
+}
+
+async function cleanCurrentTake(){
+  const take=getCurrentTake();
+  if(!take)return;
+  const st=document.getElementById('cleanStatus');
+  st.innerText='✨ جاري التنظيف...';
+  try{
+    const cleaned=await cleanAudio(take.buffer);
+    take.blob=encodeWAV(cleaned);
+    take.buffer=cleaned;
+    take.isCleaned=true;
+    renderCurrentTake();
+    await saveTakes();
+    st.innerText='✅ تم التنظيف - جاهز للدمج';
+  }catch(e){st.innerText='❌ فشل: '+e.message}
+}
+
+function renderSfxGrid(){
+  document.getElementById('sfxGrid').innerHTML=SFX_DEFS.map(s=>`
+    <button class="btn-dark sfx-btn" onclick="addSfx('${s.type}')">
+      <span class="em">${s.emoji}</span>${s.name}
+    </button>`).join('');
+}
+function addSfx(type){
+  const take=getCurrentTake();
+  const time=take?Math.max(0,take.duration-2):0;
+  const def=SFX_DEFS.find(s=>s.type===type);
+  state.sfxItems.push({id:Date.now(),type,time,volume:.6,emoji:def.emoji,name:def.name});
+  renderSfxList();saveCurrentEpisode();
+}
+function renderSfxList(){
+  const el=document.getElementById('sfxList');
+  if(state.sfxItems.length===0){el.innerHTML='<p class="small">ما فيه مؤثرات بعد</p>';return}
+  el.innerHTML=state.sfxItems.map((sfx,i)=>`
+    <div class="sfx-item">
+      <button class="btn-dark btn-sm" onclick="previewSfx('${sfx.type}')" style="width:auto;margin:0;padding:4px 8px">🔊</button>
+      <span class="em">${sfx.emoji}</span>
+      <span>${sfx.name}</span>
+      <label style="margin:0">وقت:</label>
+      <input type="number" value="${sfx.time}" step="0.1" min="0" onchange="state.sfxItems[${i}].time=parseFloat(this.value)||0;saveCurrentEpisode()">
+      <label style="margin:0">صوت:</label>
+      <input type="range" min="0" max="100" value="${sfx.volume*100}" oninput="state.sfxItems[${i}].volume=this.value/100;saveCurrentEpisode()">
+      <button class="btn-red btn-sm" onclick="state.sfxItems.splice(${i},1);renderSfxList();saveCurrentEpisode()" style="width:auto;margin:0;padding:4px 8px">🗑</button>
+    </div>`).join('');
+}
+
+async function loadMusic(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  try{
+    state.musicBlob=file;
+    state.musicBuffer=await blobToBuffer(file);
+    document.getElementById('musicStatus').innerText='✅ '+file.name;
+    await saveMusic();
+  }catch(err){document.getElementById('musicStatus').innerText='❌ فشل: '+err.message}
+}
+async function saveMusic(){
+  if(!state.currentId)return;
+  const ep=await DB.get(state.currentId);
+  if(!ep)return;
+  ep.musicBlob=state.musicBlob;
+  ep.musicVol=document.getElementById('musicVol').value/100;
+  ep.updatedAt=Date.now();
+  await DB.put(ep);
+}
+
+async function mixAndPreview(){
+  const take=getCurrentTake();
+  if(!take){alert('سجل صوتك أولاً');return}
+  const st=document.getElementById('mixStatus');
+  st.innerText='🎬 جاري الدمج...';
+  try{
+    const mv=document.getElementById('musicVol').value/100;
+    const mix=await mixAudio(take.buffer,state.sfxItems,state.musicBuffer,mv);
+    state.mixBuffer=mix;
+    document.getElementById('mixPlayer').src=URL.createObjectURL(encodeWAV(mix));
+    document.getElementById('exportBtn').disabled=false;
+    st.innerText='✅ جاهز';
+  }catch(e){st.innerText='❌ فشل: '+e.message}
+}
+function exportWAV(){
+  if(!state.mixBuffer)return;
+  const blob=encodeWAV(state.mixBuffer);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`panda0-mix-${Date.now()}.wav`;
+  a.click();
+}
+
+async function exportProject(){
+  if(!state.currentId){alert('افتح حلقة أولاً');return}
+  const ep=await DB.get(state.currentId);
+  const st=document.getElementById('mixStatus');
+  st.innerText='💾 جاري التحضير...';
+  const takesData=[];
+  for(const t of(ep.takes||[])){
+    takesData.push({id:t.id,name:t.name,isCleaned:t.isCleaned,blobBase64:await blobToBase64(t.blob)});
+  }
+  const data={
+    version:2,name:ep.name,script:ep.script,sfxItems:ep.sfxItems,musicVol:ep.musicVol,
+    takes:takesData,
+    musicBase64:ep.musicBlob?await blobToBase64(ep.musicBlob):null
+  };
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`panda0-${ep.name}-${Date.now()}.json`;
+  a.click();
+  st.innerText='✅ تم حفظ المشروع';
+}
+
+async function importProject(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const st=document.getElementById('mixStatus');
+  st.innerText='📂 جاري الاستيراد...';
+  try{
+    const data=JSON.parse(await file.text());
+    if(!data.version){alert('ملف غير صالح');return}
+    const ep={
+      id:Date.now(),name:data.name+' (مستورد)',script:data.script||'',
+      takes:(data.takes||[]).map(t=>({id:t.id,name:t.name,isCleaned:t.isCleaned,blob:base64ToBlob(t.blobBase64)})),
+      sfxItems:data.sfxItems||[],
+      musicBlob:data.musicBase64?base64ToBlob(data.musicBase64):null,
+      musicVol:data.musicVol||.15,
+      updatedAt:Date.now()
+    };
+    await DB.put(ep);
+    state.episodes=await DB.getAll();
+    await loadEpisode(ep.id);
+    st.innerText='✅ تم الاستيراد كامل';
+  }catch(err){st.innerText='❌ فشل: '+err.message}
+}
+
+function generateThumbnail(){
+  const title=document.getElementById('thumbTitle').value;
+  const sub=document.getElementById('thumbSub').value;
+  const canvas=document.getElementById('thumbCanvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,'#0A0A0A');grad.addColorStop(1,'#1a1a1a');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,215,0,0.15)';
+  ctx.beginPath();ctx.arc(W*.8,H*.3,180,0,Math.PI*2);ctx.fill();
+  ctx.font='160px system-ui';ctx.textAlign='center';
+  ctx.fillText('🐼',W*.15,H*.55);
+  ctx.fillStyle='#FFD700';ctx.font='bold 90px system-ui';ctx.textAlign='right';
+  ctx.fillText(title,W-60,H*.45);
+  ctx.fillStyle='#fff';ctx.font='bold 50px system-ui';
+  ctx.fillText(sub,W-60,H*.6);
+  ctx.fillStyle='#FFD700';ctx.font='bold 40px system-ui';ctx.textAlign='left';
+  ctx.fillText('päñda0 STUDIO',40,H-40);
+  canvas.style.display='block';
+  document.getElementById('thumbDl').style.display='block';
+}
+function downloadThumbnail(){
+  document.getElementById('thumbCanvas').toBlob(blob=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`panda0-thumb-${Date.now()}.png`;
+    a.click();
+  });
+}
+
+async function init(){
+  if(localStorage.getItem('panda_theme')==='light'){
+    document.body.classList.add('light');
+    document.getElementById('themeBtn').innerText='☀️';
+  }
+  await DB.init();
+  state.episodes=await DB.getAll();
+  renderEpisodes();
+  if(state.episodes.length===0){
+    const ep={id:Date.now(),name:'الحلقة 1',script:'في يوم من الأيام، فتحت تلفونها ولقت رسالة غيرت حياتها كلها. لكن اللي حصل بعد الرسالة دي، ما كان متوقع أبداً. أنت لست وحدك، باندا معك.',takes:[],sfxItems:[],musicVol:.15,updatedAt:Date.now()};
+    await DB.put(ep);
+    state.episodes=await DB.getAll();
+    await loadEpisode(ep.id);
+  }else{
+    await loadEpisode(state.episodes[state.episodes.length-1].id);
+  }
+  renderSfxGrid();
+  renderSfxList();
+}
+
+window.addEventListener('load',init);
+</script>
+</body>
+</html>
